@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noise Monitor - Accessibility-Focused Sound Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        body.low-sensory {
+            background: #f9fafb !important;
+        }
+
+        body.normal-mode {
+            background: linear-gradient(to bottom, #f0f9ff, #dbeafe);
+        }
+
+        body.font-small { font-size: 14px; }
+        body.font-medium { font-size: 16px; }
+        body.font-large { font-size: 18px; }
+
+        body.dyslexia-font {
+            font-family: Arial, Helvetica, sans-serif;
+            letter-spacing: 0.05em;
+        }
+
+        .container {
+            max-width: 896px;
+            margin: 0 auto;
+            padding-bottom: 80px;
+        }
+
+        .page {
+            display: none;
+            padding: 24px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .header {
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            color: #6b7280;
+        }
+
+        .card {
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .low-sensory .card {
+            background: white;
+            border: 1px solid #e5e7eb;
+        }
+
+        .normal-mode .card {
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .noise-display {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .noise-value {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .noise-label {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .noise-message {
+            font-size: 0.875rem;
+            opacity: 0.8;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-top: 16px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 1s ease;
+        }
+
+        .low-sensory .progress-fill {
+            background: #9ca3af;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            padding: 16px;
+            border-radius: 16px;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 8px;
+            height: 160px;
+            margin-bottom: 16px;
+        }
+
+        .chart-bar {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .bar-container {
+            width: 100%;
+            height: 120px;
+            background: #f3f4f6;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .bar-fill {
+            width: 100%;
+            border-radius: 8px;
+            position: absolute;
+            bottom: 0;
+            transition: height 0.7s ease;
+        }
+
+        .bar-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .low-sensory .btn-primary {
+            background: #374151;
+        }
+
+        .wellness-card, .support-card {
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .card-icon {
+            font-size: 1.5rem;
+        }
+
+        .card-title {
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .card-list {
+            list-style: none;
+        }
+
+        .card-list li {
+            font-size: 0.875rem;
+            color: #374151;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: start;
+            gap: 12px;
+        }
+
+        .checkmark {
+            color: #10b981;
+            margin-top: 2px;
+        }
+
+        .low-sensory .checkmark {
+            color: #6b7280;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: none;
+            border: none;
+            color: #9ca3af;
+            cursor: pointer;
+            padding: 8px 16px;
+            transition: color 0.2s;
+        }
+
+        .nav-btn.active {
+            color: #2563eb;
+        }
+
+        .low-sensory .nav-btn.active {
+            color: #1f2937;
+        }
+
+        .nav-btn span {
+            font-size: 0.75rem;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px 16px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            font-size: 1rem;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        textarea.input-field {
+            resize: none;
+            min-height: 80px;
+        }
+
+        .diary-entry {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+        }
+
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .entry-title {
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .entry-date {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .entry-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .low-sensory .entry-badge {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .entry-content {
+            font-size: 0.875rem;
+            color: #374151;
+            line-height: 1.5;
+        }
+
+        .setting-group {
+            margin-bottom: 24px;
+        }
+
+        .setting-title {
+            font-weight: bold;
+            color: #1f2937;
+            margin-bottom: 12px;
+        }
+
+        .profile-option {
+            width: 100%;
+            text-align: left;
+            padding: 16px;
+            border-radius: 12px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .profile-option.active {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .low-sensory .profile-option.active {
+            border-color: #6b7280;
+            background: #f9fafb;
+        }
+
+        .profile-label {
+            font-weight: 500;
+            color: #1f2937;
+        }
+
+        .profile-desc {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .toggle-setting {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .toggle-info {
+            flex: 1;
+        }
+
+        .toggle-label {
+            font-weight: 500;
+            color: #1f2937;
+        }
+
+        .toggle-desc {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+        }
+
+        .size-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .size-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            cursor: pointer;
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+
+        .size-btn.active {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .low-sensory .size-btn.active {
+            border-color: #6b7280;
+            background: #f9fafb;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .slider {
+            flex: 1;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #e5e7eb;
+            border-radius: 9999px;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #3b82f6;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #3b82f6;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+
+        .slider-value {
+            font-weight: bold;
+            color: #1f2937;
+            min-width: 60px;
+            text-align: right;
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: none;
+            border: none;
+            color: #6b7280;
+            cursor: pointer;
+            font-weight: 500;
+            margin-bottom: 16px;
+            padding: 8px 0;
+        }
+
+        .back-btn:hover {
+            color: #1f2937;
+        }
+
+        .breathing-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 24px;
+        }
+
+        .breathing-overlay.active {
+            display: flex;
+        }
+
+        .breathing-card {
+            background: linear-gradient(to bottom, #eff6ff, #f3e8ff);
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .low-sensory .breathing-card {
+            background: white;
+        }
+
+        .breathing-circle {
+            width: 160px;
+            height: 160px;
+            background: #bfdbfe;
+            border-radius: 50%;
+            margin: 24px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 1s ease;
+        }
+
+        .low-sensory .breathing-circle {
+            background: #e5e7eb;
+        }
+
+        .breathing-circle.inhale {
+            transform: scale(1);
+        }
+
+        .breathing-circle.hold {
+            transform: scale(1);
+        }
+
+        .breathing-circle.exhale {
+            transform: scale(0.75);
+        }
+
+        .breathing-count {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #1f2937;
+        }
+
+        .breathing-phase {
+            font-size: 0.875rem;
+            color: #6b7280;
+            text-transform: capitalize;
+        }
+
+        .breathing-instructions {
+            margin: 24px 0;
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .alert-card {
+            background: white;
+            border: 1px solid #dbeafe;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .low-sensory .alert-card {
+            background: #f3f4f6;
+            border-color: #e5e7eb;
+        }
+
+        .alert-message {
+            color: #374151;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .alert-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .alert-btn {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .low-sensory .alert-btn {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            background: #f0f9ff;
+            border-radius: 16px;
+        }
+
+        .low-sensory .empty-state {
+            background: #f9fafb;
+        }
+
+        .empty-icon {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        .empty-text {
+            color: #6b7280;
+        }
+
+        .bg-peaceful { background: #eff6ff; color: #1e3a8a; }
+        .bg-comfortable { background: #f0fdf4; color: #166534; }
+        .bg-noticeable { background: #fffbeb; color: #92400e; }
+        .bg-elevated { background: #fff7ed; color: #9a3412; }
+        .bg-loud { background: #fff1f2; color: #9f1239; }
+
+        .low-sensory .bg-peaceful,
+        .low-sensory .bg-comfortable,
+        .low-sensory .bg-noticeable,
+        .low-sensory .bg-elevated,
+        .low-sensory .bg-loud {
+            background: #f9fafb;
+            color: #374151;
+        }
+
+        @media (max-width: 640px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .reduced-motion * {
+            animation: none !important;
+            transition: none !important;
+        }
+    </style>
+</head>
+<body class="normal-mode font-medium">
+    <div class="container">
+        <div id="monitor-page" class="page active">
+            <div class="header">
+                <div style="display: flex; justify-content: space-between; align-items: start;">
+                    <div>
+                        <h1>Sound Monitor</h1>
+                        <p>You're safe here. We're monitoring your environment.</p>
+                    </div>
+                    <button id="breathe-btn" class="btn btn-primary" style="display: none;">
+                        🌊 Breathe
+                    </button>
+                </div>
+            </div>
+
+            <div id="noise-card" class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; opacity: 0.7;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>📊</span>
+                        <span style="font-weight: 500;">Current Level</span>
+                    </div>
+                    <span id="live-badge" style="background: rgba(255,255,255,0.5); padding: 4px 12px; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+                        <span style="width: 8px; height: 8px; background: currentColor; border-radius: 50%;"></span>
+                        Live
+                    </span>
+                </div>
+                
+                <div class="noise-display">
+                    <div class="noise-value"><span id="noise-value">65</span> <span style="font-size: 1.5rem; opacity: 0.7;">dB</span></div>
+                    <div class="noise-label" id="noise-level">Comfortable</div>
+                    <p class="noise-message" id="noise-message">Noise levels are within your comfort zone</p>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 65%;"></div>
+                </div>
+            </div>
+
+            <div id="alert-section"></div>
+
+            <div class="stats-grid">
+                <div class="stat-card card">
+                    <div class="stat-label">📊 Daily Average</div>
+                    <div class="stat-value">58 dB</div>
+                </div>
+                <div class="stat-card card">
+                    <div class="stat-label">☀️ Time Here</div>
+                    <div class="stat-value">4h 23m</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="font-weight: bold; color: #1f2937; margin-bottom: 4px;">Your Week at a Glance</h3>
+                <p style="font-size: 0.875rem; color: #6b7280; margin-bottom: 16px;">Tracking your sound environment helps you stay safe</p>
+
+                <div class="chart" id="weekly-chart"></div>
+            </div>
+        </div>
+
+        <div id="support-page" class="page">
+            <div class="header">
+                <h1>Support & Coping</h1>
+                <p>Gentle strategies to help you feel comfortable and safe</p>
+            </div>
+
+            <div class="support-card" style="background: #eff6ff; border: 1px solid #dbeafe;">
+                <div class="card-header">
+                    <div class="card-icon">🎧</div>
+                    <div class="card-title">Comfort Tools</div>
+                </div>
+                <ul class="card-list">
+                    <li><span class="checkmark">✓</span> <span>Soft foam earplugs for everyday use</span></li>
+                    <li><span class="checkmark">✓</span> <span>Noise-canceling headphones for travel</span></li>
+                    <li><span class="checkmark">✓</span> <span>Custom-fitted protection if needed</span></li>
+                    <li><span class="checkmark">✓</span> <span>Loop earplugs for social events</span></li>
+                </ul>
+            </div>
+
+            <div class="support-card" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+                <div class="card-header">
+                    <div class="card-icon">🏡</div>
+                    <div class="card-title">Creating Safe Spaces</div>
+                </div>
+                <ul class="card-list">
+                    <li><span class="checkmark">✓</span> <span>Designate a quiet room in your home</span></li>
+                    <li><span class="checkmark">✓</span> <span>Use soft textures that absorb sound</span></li>
+                    <li><span class="checkmark">✓</span> <span>Add plants for natural sound dampening</span></li>
+                    <li><span class="checkmark">✓</span> <span>White noise machine for consistency</span></li>
+                </ul>
+            </div>
+
+            <div class="support-card" style="background: #faf5ff; border: 1px solid #e9d5ff;">
+                <div class="card-header">
+                    <div class="card-icon">🌊</div>
+                    <div class="card-title">When Overwhelmed</div>
+                </div>
+                <ul class="card-list">
+                    <li><span class="checkmark">✓</span> <span>Step outside for fresh air</span></li>
+                    <li><span class="checkmark">✓</span> <span>Practice 4-7-8 breathing</span></li>
+                    <li><span class="checkmark">✓</span> <span>Press palms together gently</span></li>
+                    <li><span class="checkmark">✓</span> <span>Focus on one calming object</span></li>
+                </ul>
+            </div>
+
+            <div class="support-card" style="background: #fffbeb; border: 1px solid #fef3c7;">
+                <div class="card-header">
+                    <div class="card-icon">💬</div>
+                    <div class="card-title">Communicating Your Needs</div>
+                </div>
+                <ul class="card-list">
+                    <li><span class="checkmark">✓</span> <span>"I need a quieter environment"</span></li>
+                    <li><span class="checkmark">✓</span> <span>"Could we lower the volume?"</span></li>
+                    <li><span class="checkmark">✓</span> <span>"I'm taking a sound break"</span></li>
+                    <li><span class="checkmark">✓</span> <span>"This helps me feel comfortable"</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="diary-page" class="page">
+            <div class="header">
+                <h1>Sound Diary</h1>
+                <p>Track your experiences to understand patterns and triggers</p>
+            </div>
+
+            <div class="card">
+                <h3 style="font-weight: bold; color: #1f2937; margin-bottom: 16px;">Add New Entry</h3>
+                
+                <input type="text" id="diary-location" class="input-field" placeholder="Where were you?">
+                <input type="text" id="diary-level" class="input-field" placeholder="Noise level (e.g., 'Moderate', '75 dB')">
+                <textarea id="diary-symptoms" class="input-field" placeholder="How did you feel? (optional)"></textarea>
+                <textarea id="diary-coping" class="input-field" placeholder="What helped? (optional)"></textarea>
+                
+                <button id="save-entry-btn" class="btn btn-primary" style="width: 100%;">Save Entry</button>
+            </div>
+
+            <div id="diary-entries"></div>
+        </div>
+
+        <div id="wellness-page" class="page">
+            <div class="header">
+                <h1 id="wellness-title">General Wellness</h1>
+                <p id="wellness-subtitle">Supporting your overall hearing health and comfort</p>
+            </div>
+
+            <div class="wellness-card" style="background: #eff6ff; border: 1px solid #dbeafe;">
+                <div class="card-header">
+                    <div class="card-icon">🌱</div>
+                    <div class="card-title">Understanding Your Sensitivity</div>
+                </div>
+                <ul class="card-list">
+                    <li><span class="checkmark">✓</span> <span>Your sensitivity is valid and important</span></li>
+                    <li><span class="checkmark">✓</span> <span>Everyone experiences sound differently</span></li>
+                    <li><span class="checkmark">✓</span> <span>Protecting yourself is a sign of strength</span></li>
+                    <li><span class="checkmark">✓</span> <span>Small changes can make big differences</span></li>
+                </ul>
+            </div>
+
+            <div class="wellness-card" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+                <div class="card-header">
+                    <div class="card-icon">💙</div>
+                    <div class="card-title">Gentle Self-Care</div>
+                </div>
+                <ul class="card-list">
+                    <li><span class="checkmark">✓</span> <span>Take breaks whenever you need them</span></li>
+                    <li><span class="checkmark">✓</span> <span>Rest in quiet spaces regularly</span></li>
+                    <li><span class="checkmark">✓</span> <span>Use comfortable hearing protection</span></li>
+                    <li><span class="checkmark">✓</span> <span>Honor your body's signals</span></li>
+                </ul>
+            </div>
+
+            <div class="wellness-card" style="background: #faf5ff; border: 1px solid #e9d5ff;">
+                <div class="card-header">
+                    <div class="card-icon">🌸</div>
+                    <div class="card-title">Building Resilience</div>
+                </div>
+                <ul class="card-list">
+                    <li><span class="checkmark">✓</span> <span>Gradual exposure at your own pace</span></li>
+                    <li><span class="checkmark">✓</span> <span>Celebrate small victories</span></li>
+                    <li><span class="checkmark">✓</span> <span>Create your safe sound spaces</span></li>
+                    <li><span class="checkmark">✓</span> <span>Connect with supportive communities</span></li>
+                </ul>
+            </div>
+
+            <div class="wellness-card" style="background: #fffbeb; border: 1px solid #fef3c7;">
+                <div class="card-header">
+                    <div class="card-icon">🤝</div>
+                    <div class="card-title">Professional Support</div>
+                </div>
+                <ul class="card-list">
+                    <li><span class="checkmark">✓</span> <span>Consider audiologist consultation</span></li>
+                    <li><span class="checkmark">✓</span> <span>Explore sound therapy options</span></li>
+                    <li><span class="checkmark">✓</span> <span>Discuss with mental health support</span></li>
+                    <li><span class="checkmark">✓</span> <span>Join peer support groups</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="settings-page" class="page">
+            <button class="back-btn" id="back-btn">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>Back</span>
+            </button>
+
+            <div class="header">
+                <h1>Personalization</h1>
+                <p>Customize your experience for maximum comfort</p>
+            </div>
+
+            <div class="setting-group">
+                <h3 class="setting-title">Sensitivity Profile</h3>
+                <button class="profile-option active" data-profile="general">
+                    <div class="profile-label">General Use</div>
+                    <div class="profile-desc">Standard monitoring</div>
+                </button>
+                <button class="profile-option" data-profile="hyperacusis">
+                    <div class="profile-label">Hyperacusis</div>
+                    <div class="profile-desc">Heightened sound sensitivity</div>
+                </button>
+                <button class="profile-option" data-profile="tinnitus">
+                    <div class="profile-label">Tinnitus</div>
+                    <div class="profile-desc">Ear ringing management</div>
+                </button>
+                <button class="profile-option" data-profile="autism">
+                    <div class="profile-label">Sensory Processing</div>
+                    <div class="profile-desc">Autism spectrum support</div>
+                </button>
+                <button class="profile-option" data-profile="anxiety">
+                    <div class="profile-label">Anxiety-Sensitive</div>
+                    <div class="profile-desc">Stress-aware monitoring</div>
+                </button>
+            </div>
+
+            <div class="setting-group">
+                <h3 class="setting-title">Visual Comfort</h3>
+                <label class="toggle-setting">
+                    <div class="toggle-info">
+                        <div class="toggle-label">Low Sensory Mode</div>
+                        <div class="toggle-desc">Reduced colors and visual stimulation</div>
+                    </div>
+                    <input type="checkbox" id="low-sensory-toggle" class="checkbox">
+                </label>
+                <label class="toggle-setting">
+                    <div class="toggle-info">
+                        <div class="toggle-label">Reduced Motion</div>
+                        <div class="toggle-desc">Disable animations and transitions</div>
+                    </div>
+                    <input type="checkbox" id="reduced-motion-toggle" class="checkbox">
+                </label>
+                <label class="toggle-setting">
+                    <div class="toggle-info">
+                        <div class="toggle-label">Dyslexia-Friendly Font</div>
+                        <div class="toggle-desc">Easier-to-read typography</div>
+                    </div>
+                    <input type="checkbox" id="dyslexia-font-toggle" class="checkbox">
+                </label>
+            </div>
+
+            <div class="setting-group">
+                <h3 class="setting-title">Text Size</h3>
+                <div class="size-buttons">
+                    <button class="size-btn" data-size="small">Small</button>
+                    <button class="size-btn active" data-size="medium">Medium</button>
+                    <button class="size-btn" data-size="large">Large</button>
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <h3 class="setting-title">Alert Sensitivity</h3>
+                <p style="font-size: 0.875rem; color: #6b7280; margin-bottom: 12px;">Notify me when noise reaches:</p>
+                <div class="slider-container">
+                    <input type="range" id="alert-slider" class="slider" min="60" max="85" value="70">
+                    <span class="slider-value"><span id="alert-value">70</span> dB</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="breathing-overlay" class="breathing-overlay">
+        <div class="breathing-card">
+            <h2 style="font-size: 1.5rem; font-weight: bold; color: #1f2937; margin-bottom: 8px;">Gentle Breathing</h2>
+            <p style="color: #6b7280; margin-bottom: 24px;">Follow the rhythm. You're safe.</p>
+            
+            <div id="breathing-circle" class="breathing-circle inhale">
+                <div>
+                    <div class="breathing-count" id="breathing-count">4</div>
+                    <div class="breathing-phase" id="breathing-phase">inhale</div>
+                </div>
+            </div>
+
+            <div class="breathing-instructions">
+                <p>• Inhale for 4 seconds</p>
+                <p>• Hold for 7 seconds</p>
+                <p>• Exhale for 8 seconds</p>
+            </div>
+
+            <button id="close-breathing" class="btn btn-primary" style="width: 100%;">I'm feeling better</button>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-btn active" data-page="monitor">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <span>Monitor</span>
+        </button>
+        <button class="nav-btn" data-page="support">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>Support</span>
+        </button>
+        <button class="nav-btn" data-page="diary">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            <span>Diary</span>
+        </button>
+        <button class="nav-btn" data-page="wellness">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+            </svg>
+            <span>Wellness</span>
+        </button>
+        <button class="nav-btn" data-page="settings">
+            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Settings</span>
+        </button>
+    </nav>
+
+    <script>
+        const state = {
+            currentNoise: 65,
+            alertThreshold: 70,
+            lowSensory: false,
+            reducedMotion: false,
+            dyslexiaFont: false,
+            fontSize: 'medium',
+            profile: 'general',
+            diaryEntries: [],
+            breathingPhase: 'inhale',
+            breathingCount: 4
+        };
+
+        const weeklyData = [
+            { day: 'Mon', value: 62 },
+            { day: 'Tue', value: 68 },
+            { day: 'Wed', value: 70 },
+            { day: 'Thu', value: 66 },
+            { day: 'Fri', value: 72 },
+            { day: 'Sat', value: 58 },
+            { day: 'Sun', value: 55 }
+        ];
+
+        const profiles = {
+            general: { title: 'General Wellness', subtitle: 'Supporting your overall hearing health and comfort' },
+            hyperacusis: { title: 'Hyperacusis Support', subtitle: 'Specialized guidance for sound sensitivity' },
+            tinnitus: { title: 'Tinnitus Management', subtitle: 'Helping you manage ringing and protect your ears' },
+            autism: { title: 'Sensory Support', subtitle: 'Creating predictable, comfortable sound environments' },
+            anxiety: { title: 'Anxiety-Aware', subtitle: 'Calm, reassuring guidance for noise-related stress' }
+        };
+
+        function getNoiseLevel(db) {
+            const threshold = state.alertThreshold;
+            
+            if (db <= 50) return {
+                level: 'Peaceful',
+                className: 'bg-peaceful',
+                message: 'This is a comfortable environment for you',
+                advice: 'Enjoy this quiet space'
+            };
+            if (db <= threshold) return {
+                level: 'Comfortable',
+                className: 'bg-comfortable',
+                message: 'Noise levels are within your comfort zone',
+                advice: "You're in a safe space"
+            };
+            if (db <= threshold + 10) return {
+                level: 'Noticeable',
+                className: 'bg-noticeable',
+                message: "It's getting a bit louder here",
+                advice: 'Consider moving to a quieter area soon'
+            };
+            if (db <= 90) return {
+                level: 'Elevated',
+                className: 'bg-elevated',
+                message: 'This environment may be challenging',
+                advice: 'Take a break when you can'
+            };
+            return {
+                level: 'Very Loud',
+                className: 'bg-loud',
+                message: 'This is quite loud—please protect yourself',
+                advice: 'Use hearing protection and find a quiet space'
+            };
+        }
+
+        function updateNoiseDisplay() {
+            const noiseInfo = getNoiseLevel(state.currentNoise);
+            const noiseCard = document.getElementById('noise-card');
+            
+            document.getElementById('noise-value').textContent = Math.round(state.currentNoise);
+            document.getElementById('noise-level').textContent = noiseInfo.level;
+            document.getElementById('noise-message').textContent = noiseInfo.message;
+            document.getElementById('progress-fill').style.width = `${Math.min(state.currentNoise, 100)}%`;
+            
+            noiseCard.className = `card ${noiseInfo.className}`;
+
+            const isElevated = state.currentNoise > state.alertThreshold;
+            document.getElementById('breathe-btn').style.display = isElevated ? 'block' : 'none';
+            
+            const alertSection = document.getElementById('alert-section');
+            if (isElevated) {
+                alertSection.innerHTML = `
+                    <div class="alert-card">
+                        <p class="alert-message">Gentle reminder: ${noiseInfo.advice}</p>
+                        <div class="alert-actions">
+                            <button class="alert-btn">Find quiet space</button>
+                            <button class="alert-btn" onclick="showBreathing()">Breathing exercise</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                alertSection.innerHTML = '';
+            }
+        }
+
+        function simulateNoise() {
+            if (!state.reducedMotion) {
+                const change = (Math.random() - 0.5) * 4;
+                state.currentNoise = Math.max(40, Math.min(100, state.currentNoise + change));
+                updateNoiseDisplay();
+            }
+        }
+
+        function renderWeeklyChart() {
+            const chart = document.getElementById('weekly-chart');
+            chart.innerHTML = '';
+            
+            weeklyData.forEach(data => {
+                const height = (data.value / 100) * 100;
+                let barColor = state.lowSensory ? '#d1d5db' : '#bfdbfe';
+                if (data.value > state.alertThreshold + 10) barColor = state.lowSensory ? '#9ca3af' : '#fed7aa';
+                else if (data.value > state.alertThreshold) barColor = state.lowSensory ? '#d1d5db' : '#fde68a';
+                
+                chart.innerHTML += `
+                    <div class="chart-bar">
+                        <div class="bar-container">
+                            <div class="bar-fill" style="height: ${height}%; background: ${barColor};"></div>
+                        </div>
+                        <span class="bar-label">${data.day}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function switchPage(pageName) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(`${pageName}-page`).classList.add('active');
+            document.querySelector(`[data-page="${pageName}"]`).classList.add('active');
+        }
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchPage(btn.dataset.page);
+            });
+        });
+
+        document.getElementById('back-btn').addEventListener('click', () => {
+            switchPage('monitor');
+        });
+
+        document.getElementById('low-sensory-toggle').addEventListener('change', (e) => {
+            state.lowSensory = e.target.checked;
+            document.body.classList.toggle('low-sensory', state.lowSensory);
+            document.body.classList.toggle('normal-mode', !state.lowSensory);
+            updateNoiseDisplay();
+            renderWeeklyChart();
+        });
+
+        document.getElementById('reduced-motion-toggle').addEventListener('change', (e) => {
+            state.reducedMotion = e.target.checked;
+            document.body.classList.toggle('reduced-motion', state.reducedMotion);
+            document.getElementById('live-badge').style.display = state.reducedMotion ? 'none' : 'flex';
+        });
+
+        document.getElementById('dyslexia-font-toggle').addEventListener('change', (e) => {
+            state.dyslexiaFont = e.target.checked;
+            document.body.classList.toggle('dyslexia-font', state.dyslexiaFont);
+        });
+
+        document.querySelectorAll('.size-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.fontSize = btn.dataset.size;
+                document.body.className = document.body.className.replace(/font-\w+/, `font-${state.fontSize}`);
+            });
+        });
+
+        document.querySelectorAll('.profile-option').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.profile-option').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.profile = btn.dataset.profile;
+                const profile = profiles[state.profile];
+                document.getElementById('wellness-title').textContent = profile.title;
+                document.getElementById('wellness-subtitle').textContent = profile.subtitle;
+            });
+        });
+
+        const alertSlider = document.getElementById('alert-slider');
+        alertSlider.addEventListener('input', (e) => {
+            state.alertThreshold = parseInt(e.target.value);
+            document.getElementById('alert-value').textContent = state.alertThreshold;
+            updateNoiseDisplay();
+        });
+
+        document.getElementById('save-entry-btn').addEventListener('click', () => {
+            const location = document.getElementById('diary-location').value;
+            const level = document.getElementById('diary-level').value;
+            const symptoms = document.getElementById('diary-symptoms').value;
+            const coping = document.getElementById('diary-coping').value;
+
+            if (location && level) {
+                const entry = {
+                    id: Date.now(),
+                    date: new Date().toLocaleDateString(),
+                    location,
+                    level,
+                    symptoms,
+                    coping
+                };
+                
+                state.diaryEntries.push(entry);
+                renderDiaryEntries();
+                
+                document.getElementById('diary-location').value = '';
+                document.getElementById('diary-level').value = '';
+                document.getElementById('diary-symptoms').value = '';
+                document.getElementById('diary-coping').value = '';
+            }
+        });
+
+        function renderDiaryEntries() {
+            const container = document.getElementById('diary-entries');
+            
+            if (state.diaryEntries.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📖</div>
+                        <p class="empty-text">No entries yet. Start tracking to discover your patterns.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = state.diaryEntries.map(entry => `
+                <div class="diary-entry">
+                    <div class="entry-header">
+                        <div>
+                            <div class="entry-title">${entry.location}</div>
+                            <div class="entry-date">${entry.date}</div>
+                        </div>
+                        <span class="entry-badge">${entry.level}</span>
+                    </div>
+                    ${entry.symptoms ? `<p class="entry-content"><strong>Felt:</strong> ${entry.symptoms}</p>` : ''}
+                    ${entry.coping ? `<p class="entry-content"><strong>Helped:</strong> ${entry.coping}</p>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function showBreathing() {
+            document.getElementById('breathing-overlay').classList.add('active');
+            startBreathingExercise();
+        }
+
+        document.getElementById('breathe-btn').addEventListener('click', showBreathing);
+        document.getElementById('close-breathing').addEventListener('click', () => {
+            document.getElementById('breathing-overlay').classList.remove('active');
+        });
+
+        let breathingInterval;
+        function startBreathingExercise() {
+            const phases = { inhale: 4, hold: 7, exhale: 8 };
+            state.breathingPhase = 'inhale';
+            state.breathingCount = 4;
+            
+            clearInterval(breathingInterval);
+            updateBreathingDisplay();
+            
+            breathingInterval = setInterval(() => {
+                state.breathingCount--;
+                
+                if (state.breathingCount <= 0) {
+                    if (state.breathingPhase === 'inhale') {
+                        state.breathingPhase = 'hold';
+                        state.breathingCount = phases.hold;
+                    } else if (state.breathingPhase === 'hold') {
+                        state.breathingPhase = 'exhale';
+                        state.breathingCount = phases.exhale;
+                    } else {
+                        state.breathingPhase = 'inhale';
+                        state.breathingCount = phases.inhale;
+                    }
+                }
+                
+                updateBreathingDisplay();
+            }, 1000);
+        }
+
+        function updateBreathingDisplay() {
+            document.getElementById('breathing-count').textContent = state.breathingCount;
+            document.getElementById('breathing-phase').textContent = state.breathingPhase;
+            
+            const circle = document.getElementById('breathing-circle');
+            circle.className = `breathing-circle ${state.breathingPhase}`;
+        }
+
+        renderWeeklyChart();
+        renderDiaryEntries();
+        updateNoiseDisplay();
+        
+        setInterval(simulateNoise, 3000);
+    </script>
+</body>
+</html>
